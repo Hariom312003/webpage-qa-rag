@@ -1,167 +1,78 @@
-# 🌐 Webpage Q&A using RAG + Local LLM (Ollama)
+# Webpage Q&A with a Local LLM
 
-A full-stack AI system that enables users to **ask natural language questions about any webpage** using a Chrome Extension powered by **Retrieval-Augmented Generation (RAG)** and a **local LLM (LLaMA 3 via Ollama)**.
+Ask questions about the page you are reading. A Chrome extension sends the page text to a FastAPI server on your machine, which finds the relevant parts and answers with LLaMA 3 running in Ollama. No paid API and no cloud model.
 
-⚡ No paid APIs  
-🔒 Privacy-friendly (fully local)  
-🧠 Answers grounded strictly in webpage content  
+> This is the first version. A newer one with hybrid search, source snippets and tests is [webpage-qa-rag-assistant](https://github.com/Hariom312003/webpage-qa-rag-assistant), which uses the Gemini API.
 
----
+## How it works
 
-## 🚀 Key Features
-
-- 🔍 Ask questions about any webpage in real time  
-- 🧠 Retrieval-Augmented Generation (RAG) architecture  
-- 💻 Fully local LLM using Ollama (LLaMA 3)  
-- ⚡ Chrome Extension (Manifest V3)  
-- 🧩 Efficient text chunking and semantic search  
-- 🛡️ Answers grounded strictly in webpage content  
-
----
-
-## 🧠 Why This Project?
-
-Traditional LLMs often:
-- ❌ Hallucinate answers  
-- ❌ Use external/unverified knowledge  
-- ❌ Require paid APIs  
-
-### ✅ Solution
-
-This project uses **RAG** to ensure:
-- Answers come only from webpage data  
-- Transparent and explainable responses  
-- No dependency on paid APIs  
-- Fully offline and privacy-friendly setup  
-
----
-
-## 🏗️ System Architecture
-```
-Webpage
-↓
-Chrome Extension (DOM Extraction)
-↓
-FastAPI Backend
-↓
-Text Cleaning & Chunking
-↓
-Embedding Generation
-↓
-ChromaDB (Vector Store)
-↓
-Relevant Context Retrieval
-↓
-Ollama (LLaMA 3)
-↓
-Answer to User
+```mermaid
+flowchart LR
+    P[Web page] --> E[Chrome extension]
+    E -->|POST /scan| S[Split into chunks]
+    S --> M[MiniLM embeddings]
+    M --> V[(ChromaDB)]
+    E -->|POST /ask| R[Retrieve 3 chunks]
+    V --> R
+    R --> L[LLaMA 3 via Ollama]
+    L --> E
 ```
 
----
+Text is split into 500-character chunks with 50 characters of overlap and embedded with `all-MiniLM-L6-v2`.
 
-## 🔄 End-to-End Pipeline
+## Tech stack
 
-1. User opens any webpage  
-2. Chrome Extension extracts visible text  
-3. User clicks **Scan Page**  
-4. Backend:
-   - Cleans and chunks text  
-   - Converts chunks into embeddings  
-5. ChromaDB stores vectors  
-6. User asks a question  
-7. Backend retrieves relevant chunks  
-8. Prompt + context sent to LLaMA 3  
-9. Grounded answer returned  
+Python, FastAPI, LangChain, ChromaDB, Sentence-Transformers, Ollama (LLaMA 3), Chrome Extension Manifest V3.
 
----
+## Setup
 
-## 🧰 Tech Stack
+You need Python 3.11 or newer, Chrome and [Ollama](https://ollama.com/download).
 
-### 🔹 Backend
-- FastAPI  
-- LangChain  
-- ChromaDB  
-- Ollama (LLaMA 3)  
-
-### 🔹 Frontend
-- Chrome Extension (Manifest V3)  
-- HTML, CSS, JavaScript  
-
-### 🔹 AI / ML
-- Retrieval-Augmented Generation (RAG)  
-- Local Embeddings + LLM  
-
----
-
-## 📁 Project Structure
-```
-webpage-qa-rag/
-│
-├── backend/
-│ ├── app.py
-│ ├── rag_pipeline.py
-│ ├── vector_store.py
-│ └── requirements.txt
-│
-├── chrome-extension/
-│ ├── manifest.json
-│ ├── content.js
-│ ├── popup.html
-│ ├── popup.js
-│ └── background.js
-│
-├── .gitignore
-└── README.md
-```
----
-
-## ⚙️ Setup Instructions (Linux)
-
-### 1️⃣ Install Ollama
+**1. Model**
 
 ```bash
-curl -fsSL https://ollama.com/install.sh | sh
 ollama pull llama3
-ollama serve
+ollama serve                     # skip if Ollama already runs as a service
+```
 
-2️⃣ Backend Setup
-cd backend
-python3 -m venv venv
-source venv/bin/activate
+**2. Backend**
+
+```bash
+git clone https://github.com/Hariom312003/webpage-qa-rag.git
+cd webpage-qa-rag/backend
+
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-uvicorn app:app --reload --port 8001
-📍 Backend runs at:- http://127.0.0.1:8001/
+uvicorn app:app --port 8001
+```
 
-3️⃣ Load Chrome Extension
-1.Open Chrome → chrome://extensions/
-2.Enable Developer Mode
-3.Click Load Unpacked
-4.Select chrome-extension/ folder
+The embedding model is downloaded on first start.
 
-🧪 How to Use
-1.Open any webpage
-2.Click the extension icon
-3.Click Scan Page
-4.Ask questions like:
-  *"What is this page about?"
-  *"What are the main features?"
-5.Get accurate answers based only on page content
+**3. Extension**
 
-🔐 Design Decisions
--❌ No cloud APIs → avoids cost & privacy issues
--✅ Local LLM → offline capability
--✅ RAG → reduces hallucinations
--✅ ChromaDB → fast similarity search
--✅ Chrome Extension → seamless user experience
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Choose **Load unpacked** and select `chrome-extension/`.
+3. Open a page, click the extension, choose **Scan Page**, then ask a question.
 
-🚀 Future Improvements
--🔄 Streaming responses
--📌 Answer source highlighting
--🧠 Multi-page memory
--🔁 Automatic page re-scan
--🎯 Section-wise semantic search
--🎨 UI improvements
+## API
 
-👨‍💻 Author
--Hariom Gupta
+| Method and path | Body | Purpose |
+| --- | --- | --- |
+| `GET /` | | Status |
+| `POST /scan` | `{"text": "..."}` | Chunk and store page text |
+| `POST /ask` | `{"question": "..."}` | Answer from stored text |
+
+## Limitations
+
+- Chunks from every scanned page go into one store, so an answer can mix pages. Delete `backend/chroma_db/` to start fresh.
+- `/ask` returns an error if Ollama is not running.
+- The server accepts requests from any origin and has no authentication. Run it locally only.
+- There are no automated tests.
+
+## Licence
+
+[MIT](LICENSE)
+
+**Author:** [Hariom Gupta](https://github.com/Hariom312003)

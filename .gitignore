@@ -14,3 +14,7 @@ backend/ollama-linux-amd64.tgz
 # OS
 .DS_Store
 
+
+# Environment
+.env
+backend/.env
