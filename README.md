@@ -66,9 +66,9 @@ The embedding model is downloaded on first start.
 
 ## Limitations
 
-- Chunks from every scanned page go into one store, so an answer can mix pages. Delete `backend/chroma_db/` to start fresh.
-- `/ask` returns an error if Ollama is not running.
-- The server accepts requests from any origin and has no authentication. Run it locally only.
+- Answers use only the last page you scanned. Earlier scans stay on disk in `backend/chroma_db/`; delete that folder to clear them.
+- If Ollama is not running or the model is missing, `/ask` returns an error that says what to do.
+- Websites cannot call the server from your browser, but extensions can and there is no authentication. Run it locally only.
 - There are no automated tests.
 
 ## Licence

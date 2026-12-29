@@ -36,11 +36,14 @@ scanBtn.addEventListener("click", () => {
             body: JSON.stringify({ text: pageText }),
           });
 
-          const data = await res.json();
-          answerBox.innerText = "Page scanned successfully ✅";
+          const data = await res.json().catch(() => ({}));
+          answerBox.innerText =
+            res.ok && data.status === "success"
+              ? "Page scanned successfully ✅"
+              : "The backend could not store this page.";
         } catch (err) {
           console.error(err);
-          answerBox.innerText = "Backend error.";
+          answerBox.innerText = "Cannot reach the backend. Is it running on port 8001?";
         }
       }
     );
@@ -63,11 +66,13 @@ askBtn.addEventListener("click", async () => {
       body: JSON.stringify({ question }),
     });
 
-    const data = await res.json();
-    answerBox.innerText = data.answer;
+    const data = await res.json().catch(() => ({}));
+    answerBox.innerText = res.ok
+      ? data.answer
+      : data.detail || "The backend returned an error. Check its terminal.";
   } catch (err) {
     console.error(err);
-    answerBox.innerText = "Failed to get answer.";
+    answerBox.innerText = "Cannot reach the backend. Is it running on port 8001?";
   }
 });
 
